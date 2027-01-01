@@ -15,6 +15,19 @@ function copyMetadata() { const root = temp(); fs.copyFileSync(path.join(reposit
   return root;
 }
 function copyAll() { const root = copyMetadata(); for (const dir of ['docs','octofit-tracker']) fs.cpSync(path.join(repositoryRoot, dir), path.join(root, dir), { recursive: true, filter: (source) => !source.includes(`${path.sep}node_modules`) && !source.includes(`${path.sep}dist`) }); return root; }
+function starterFixture() {
+  const root = copyAll();
+  write(root, 'docs/architecture.md', `# OctoFit Tracker architecture\n\n## Tier boundaries\n\n## Implementation decisions\n\n- Presentation tier decision:\n- Logic tier decision:\n- Data tier decision:\n- Activity tracking approach:\n- Team management approach:\n- Leaderboard approach:\n- Workout suggestions approach:\n`);
+  for (const model of ['User', 'Team', 'Activity', 'Workout']) {
+    write(root, `octofit-tracker/backend/src/models/${model}.ts`, `import { Schema, model } from 'mongoose';\nconst schema = new Schema({ name: String });\nexport const ${model} = model('${model}', schema);\n`);
+  }
+  write(root, 'octofit-tracker/backend/src/scripts/seed.ts', `// Learners implement seed data here.\nexport async function seed() {}\n`);
+  write(root, 'octofit-tracker/backend/src/services/octofitService.ts', `export async function createActivity() { throw new Error('Activity validation is not implemented yet'); }\nexport async function getLeaderboard() { return []; }\nexport async function suggestWorkouts() { return []; }\n`);
+  for (const component of ['Activities', 'Teams', 'Leaderboard', 'Workouts']) {
+    write(root, `octofit-tracker/frontend/src/components/${component}.tsx`, `export default function ${component}() { return <p>Implementation pending</p>; }\n`);
+  }
+  return root;
+}
 function completedFixture() {
   const root = copyAll();
   const architecture = path.join(root, 'docs/architecture.md');
@@ -38,8 +51,9 @@ test('exercise metadata passes structural and safety validation', () => {
 });
 
 test('starter scaffold does not pass learner grading before implementation', () => {
+  const root = starterFixture();
   for (const name of ['step1-architecture', 'step2-data', 'step3-api', 'step4-frontend']) {
-    assert.throws(() => checks[name](repositoryRoot));
+    assert.throws(() => checks[name](root));
   }
 });
 
@@ -220,7 +234,7 @@ test('step one requires a completed architecture plan', () => {
 });
 
 test('data grader rejects placeholder seed script', () => {
-  const root = copyAll();
+  const root = starterFixture();
   assert.throws(() => checks['step2-data'](root), /required validation|placeholder/);
 });
 
